@@ -127,12 +127,12 @@ test('Score animation is monotonic, retargetable, exact and frame-rate independe
   const next=S.smoothNumber(value,20000,1/60);assert.ok(next<value&&next>20000);
   assert.equal(S.smoothNumber(3000,8000,0),3000);
 });
-test('Opponent variants reuse native materials and contain no country motifs',()=>{
+test('Opponent variants use vivid multiband materials and contain no country motifs',()=>{
   assert.equal(S.botSkins.length,37);
   const seen=new Set(),w=world({aiEnabled:true,aiCount:36,aiMin:0,aiMax:40});
   for(let i=0;i<1000;i++)seen.add(w.randomSkin());assert.equal(seen.size,37);
-  for(const key of S.botSkins){const p=S.palettes[key];assert.equal(p.colors.length,3);assert.ok(['scales','spots','lightning','hex','lattice','spine','rings','flowers','zebra','crystal','mosaic','glyphs','flame','pearl','plates'].includes(p.pattern));assert.ok(!['argentina','venezuela','brazil','italy','spain','peru','bolivia','hungary','romania'].includes(key));}
-  for(const key of ['porcelain','tiger','prism','patchwork','rosevine','obsidian','dragon','pearl','goldarmor','carnival'])assert.equal(S.palettes[key].solidBase,true);
+  for(const key of S.botSkins){const p=S.palettes[key];assert.equal(p.colors.length,3);assert.notEqual(p.colors[0],p.colors[1]);assert.notEqual(p.colors[1],p.colors[2]);assert.equal(p.solidBase,false);assert.ok(p.bandEdge<=.24);assert.ok(['scales','spots','lightning','hex','lattice','spine','rings','flowers','zebra','crystal','mosaic','glyphs','flame','pearl','plates'].includes(p.pattern));assert.ok(!['argentina','venezuela','brazil','italy','spain','peru','bolivia','hungary','romania'].includes(key));}
+  for(const key of ['electric','carnival','tiger','prism','patchwork','dragon','teal','coral'])assert.ok(S.palettes[key].decor);
 });
 test('Opponent starting scores scale with round entry, including reset and respawn',()=>{
   for(const base of [0,1,40,100,3000,30000]){

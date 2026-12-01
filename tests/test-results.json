@@ -13,6 +13,10 @@
       "pass": true
     },
     {
+      "name": "Hungary and Romania are player flag skins and HU/RO are valid languages",
+      "pass": true
+    },
+    {
       "name": "Lower default food count migrates only the previous default and keeps other preferences",
       "pass": true
     },

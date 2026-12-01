@@ -7,6 +7,7 @@ function world(over){const w=new S.World(cfg(over),1234);w.demo=false;return w;}
 test('Grid reuses buckets, clears stale members and supports negative coordinates',()=>{const g=new S.Grid(90),a={x:-15,y:30},b={x:95,y:30};g.add(a);g.add(b);const out=[],bucket=g.cells.get(-1);g.near(-15,30,20,out);assert.ok(out.includes(a));assert.ok(!out.includes(b));g.clear();assert.equal(g.near(-15,30,20,out).length,0);g.add(a);assert.equal(g.cells.get(-1),bucket);assert.equal(g.near(-15,30,20,out),out);assert.equal(out.length,1);});
 test('Body collision sample pool and snake point buffers reuse storage safely',()=>{const w=world({collision:'safe',foodCount:200}),s=w.player,pts=s.points();w.reindex();const sample=s._bodySamples[0];s.advance(1/60,w.cfg);assert.equal(s.points(),pts);w.reindex();assert.equal(s._bodySamples[0],sample);assert.equal(sample.x,s.x);assert.ok(s.bounds.minX<=s.x&&s.bounds.maxX>=s.x);});
 test('Sanitize imports, numeric clamps, unsafe background, unknown properties',()=>{const c=S.sanitize({speed:Infinity,aiCount:1e9,glow:-5,primary:'javascript:x',background:'http://external',__proto__:{danger:1}});assert.equal(c.speed,145);assert.equal(c.aiCount,36);assert.equal(c.glow,0);assert.equal(c.primary,S.defaults.primary);assert.equal(c.background,'');assert.equal(c.danger,undefined);});
+test('Hungary and Romania are player flag skins and HU/RO are valid languages',()=>{assert.equal(S.sanitize({skin:'hungary'}).skin,'hungary');assert.equal(S.sanitize({skin:'romania'}).skin,'romania');assert.deepEqual(Array.from(S.schema.find(v=>v[0]==='language')[3]),['ru','es','it','hu','ro']);assert.ok(!S.botSkins.includes('hungary')&&!S.botSkins.includes('romania'));assert.equal(S.palettes.hungary.colors.join(','),'#ce2939,#ffffff,#477050');assert.equal(S.palettes.romania.colors.join(','),'#002b7f,#fcd116,#ce1126');});
 test('Lower default food count migrates only the previous default and keeps other preferences',()=>{
   const get=context.localStorage.getItem,set=context.localStorage.setItem;let stored=JSON.stringify({foodCount:1700,skin:'italy'});
   try{context.localStorage.getItem=()=>stored;context.localStorage.setItem=(_,value)=>{stored=value;};const c=S.storage.settings();assert.equal(c.foodCount,700);assert.equal(c.skin,'italy');assert.equal(JSON.parse(stored).foodCount,700);
@@ -127,10 +128,11 @@ test('Score animation is monotonic, retargetable, exact and frame-rate independe
   assert.equal(S.smoothNumber(3000,8000,0),3000);
 });
 test('Opponent variants reuse native materials and contain no country motifs',()=>{
-  assert.equal(S.botSkins.length,20);
+  assert.equal(S.botSkins.length,37);
   const seen=new Set(),w=world({aiEnabled:true,aiCount:36,aiMin:0,aiMax:40});
-  for(let i=0;i<1000;i++)seen.add(w.randomSkin());assert.equal(seen.size,20);
-  for(const key of S.botSkins){const p=S.palettes[key];assert.equal(p.colors.length,3);assert.ok(['scales','spots','lightning','hex','lattice','spine'].includes(p.pattern));assert.ok(!['argentina','venezuela','brazil','italy','spain','peru','bolivia'].includes(key));}
+  for(let i=0;i<1000;i++)seen.add(w.randomSkin());assert.equal(seen.size,37);
+  for(const key of S.botSkins){const p=S.palettes[key];assert.equal(p.colors.length,3);assert.ok(['scales','spots','lightning','hex','lattice','spine','rings','flowers','zebra','crystal','mosaic','glyphs','flame','pearl','plates'].includes(p.pattern));assert.ok(!['argentina','venezuela','brazil','italy','spain','peru','bolivia','hungary','romania'].includes(key));}
+  for(const key of ['porcelain','tiger','prism','patchwork','rosevine','obsidian','dragon','pearl','goldarmor','carnival'])assert.equal(S.palettes[key].solidBase,true);
 });
 test('Opponent starting scores scale with round entry, including reset and respawn',()=>{
   for(const base of [0,1,40,100,3000,30000]){

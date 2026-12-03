@@ -8,6 +8,12 @@ test('Grid reuses buckets, clears stale members and supports negative coordinate
 test('Body collision sample pool and snake point buffers reuse storage safely',()=>{const w=world({collision:'safe',foodCount:200}),s=w.player,pts=s.points();w.reindex();const sample=s._bodySamples[0];s.advance(1/60,w.cfg);assert.equal(s.points(),pts);w.reindex();assert.equal(s._bodySamples[0],sample);assert.equal(sample.x,s.x);assert.ok(s.bounds.minX<=s.x&&s.bounds.maxX>=s.x);});
 test('Sanitize imports, numeric clamps, unsafe background, unknown properties',()=>{const c=S.sanitize({speed:Infinity,aiCount:1e9,glow:-5,primary:'javascript:x',background:'http://external',__proto__:{danger:1}});assert.equal(c.speed,145);assert.equal(c.aiCount,36);assert.equal(c.glow,0);assert.equal(c.primary,S.defaults.primary);assert.equal(c.background,'');assert.equal(c.danger,undefined);});
 test('Hungary and Romania are player flag skins and HU/RO are valid languages',()=>{assert.equal(S.sanitize({skin:'hungary'}).skin,'hungary');assert.equal(S.sanitize({skin:'romania'}).skin,'romania');assert.deepEqual(Array.from(S.schema.find(v=>v[0]==='language')[3]),['ru','es','it','hu','ro']);assert.ok(!S.botSkins.includes('hungary')&&!S.botSkins.includes('romania'));assert.equal(S.palettes.hungary.colors.join(','),'#ce2939,#ffffff,#477050');assert.equal(S.palettes.romania.colors.join(','),'#002b7f,#fcd116,#ce1126');});
+test('Short starting length and fractional gold reward are supported',()=>{
+  const lengthControl=S.schema.find(v=>v[0]==='initialLength'),foodControl=S.schema.find(v=>v[0]==='foodValue');
+  assert.equal(lengthControl[3],50);assert.equal(S.sanitize({initialLength:50}).initialLength,50);
+  assert.equal(foodControl[3],.01);assert.equal(foodControl[5],.01);assert.equal(S.sanitize({foodValue:.25}).foodValue,.25);
+  const w=world({foodValue:.25}),p=w.player,score=p.score;w.addFood(p.x,p.y,1);const f=w.food.at(-1);w.collect(p,f);assert.equal(p.score,score+.25);
+});
 test('Lower default food count migrates only the previous default and keeps other preferences',()=>{
   const get=context.localStorage.getItem,set=context.localStorage.setItem;let stored=JSON.stringify({foodCount:1700,skin:'italy'});
   try{context.localStorage.getItem=()=>stored;context.localStorage.setItem=(_,value)=>{stored=value;};const c=S.storage.settings();assert.equal(c.foodCount,700);assert.equal(c.skin,'italy');assert.equal(JSON.parse(stored).foodCount,700);

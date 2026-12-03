@@ -46,7 +46,7 @@
        const exact=element('input');exact.type='number';exact.min=a;exact.max=b;exact.step=step;exact.value=this.cfg[key];exact.id='setting-'+key+'-exact';exact.setAttribute('aria-label',key==='goal'?'Точное значение цели раунда':key==='foodValue'?'Точное количество очков за золотой объект':'Точное значение начальных очков');exact.style.marginTop='8px';
        const update=input.oninput;input.oninput=()=>{update();exact.value=this.cfg[key];};
        exact.oninput=()=>{if(exact.value===''||!exact.validity.valid)return;input.value=exact.value;input.oninput();};
-       exact.onchange=()=>{const v=exact.valueAsNumber;if(Number.isFinite(v)){input.value=S.clamp(Math.round(v),a,b);input.oninput();}else exact.value=this.cfg[key];};
+       exact.onchange=()=>{const v=exact.valueAsNumber;if(Number.isFinite(v)){const precision=(String(step).split('.')[1]||'').length;input.value=S.clamp(Number(v.toFixed(precision)),a,b);input.oninput();exact.value=this.cfg[key];}else exact.value=this.cfg[key];};
        wrap.append(exact);
      }
      return wrap;

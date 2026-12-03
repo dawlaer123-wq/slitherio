@@ -17,6 +17,10 @@
       "pass": true
     },
     {
+      "name": "Short starting length and fractional gold reward are supported",
+      "pass": true
+    },
+    {
       "name": "Lower default food count migrates only the previous default and keeps other preferences",
       "pass": true
     },

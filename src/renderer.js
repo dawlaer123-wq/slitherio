@@ -82,6 +82,21 @@
          for(let leaf=1;leaf<=3;leaf++){const t=leaf*.24,px=x+dx*t*(1-t)*(1-t)*3+x+cx*3*t*t*(1-t)+ex*t*t*t,py=y+190*t;c.fillStyle=accentColors[(i+leaf)%accentColors.length]+'77';c.beginPath();c.ellipse(px+(leaf%2?5:-5),py,4,2.2,leaf%2?-.55:.55,0,TAU);c.fill();}
        }
      }
+     if(accentColors.length){
+       // Country colors appear as quiet, repeating multicolor vines in the storybook floor.
+       for(let i=0;i<6;i++){
+         const x=80+i*158,y=(i%2)*220-30,dx=r(-45,45),cx=r(-55,55),ex=r(-65,65);
+         const path=()=>{c.beginPath();c.moveTo(x,y);c.bezierCurveTo(x+dx,y+150,x+cx,y+300,x+ex,y+460);};
+         c.lineCap='round';c.lineWidth=7;c.strokeStyle='#172c25';path();c.stroke();
+         accentColors.forEach((color,j)=>{c.globalAlpha=.72;c.lineWidth=2.1;c.strokeStyle=color;path();c.stroke();});
+         c.globalAlpha=1;
+         for(let leaf=0;leaf<8;leaf++){
+           const t=(leaf+.5)/8,px=x+dx*3*t*(1-t)*(1-t)+cx*3*t*t*(1-t)+ex*t*t*t,py=y+460*t;
+           c.save();c.translate(px,py);c.rotate((leaf%2?1:-1)*.52);c.fillStyle=accentColors[leaf%accentColors.length]+'a0';c.strokeStyle='#20382c';c.lineWidth=1;
+           c.beginPath();c.ellipse(7,0,10,4,0,0,TAU);c.fill();c.stroke();c.restore();
+         }
+       }
+     }
      for(let i=0;i<1400;i++){const x=r(0,n),y=r(0,n);c.fillStyle=i%3?'#d7c88b22':'#d8e2bd35';c.fillRect(x,y,r(.7,2),r(.7,2));}
      this.floor=tex;this.pattern=this.ctx.createPattern(tex,'repeat');
    }
@@ -146,7 +161,7 @@
    }
    syncBackground(){
      const selected=S.backgrounds?.find(b=>b.id===this.cfg.backgroundPreset);
-     const src=this.cfg.visualMode==='storybook'?'':selected?selected.src:this.cfg.backgroundPreset==='procedural'?'':this.cfg.background;
+     const src=selected?selected.src:this.cfg.backgroundPreset==='procedural'?'':this.cfg.background;
      if(this.backgroundSrc===src)return;
      this.repeatCache=null;this.previewBackgroundCache=null;this.backgroundSrc=src;this.background=null;this.backgroundCache=null;this.backgroundPattern=null;this.backgroundCacheKey='';this.tilePatterns=new WeakMap();this.backgroundLevels=[];
      if(!src)return;

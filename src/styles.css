@@ -20,6 +20,11 @@
 .background-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0 24px}.background-card{padding:0 0 12px;overflow:hidden;text-align:left;border:1px solid #344b50;border-radius:12px;background:#101c22;color:#dfebe7;cursor:pointer}.background-card img{display:block;width:100%;height:160px;object-fit:cover}.background-card strong,.background-card small{display:block;margin:10px 12px 0}.background-card small{color:#99b3af}.background-card.selected{border-color:#b5f268;box-shadow:0 0 0 1px #b5f268}.background-card.selected small{color:#b5f268}@media(max-width:480px){.background-card img{height:115px}}
 /* Keep country-badge placement adjustable while preserving UI scaling. */
 #country{transform:translateY(calc(-1 * var(--flag-lift,0px))) scale(var(--control-scale,1))}
+body[data-visualmode=storybook] .hud-score{width:min(390px,calc(100% - 24px));height:34px;grid-template-columns:minmax(0,1fr) minmax(72px,1.05fr) minmax(0,1fr);gap:8px;padding:0 12px;border:1px solid #4d8a80;border-radius:17px;background:linear-gradient(180deg,#102d36ed,#091e29ed);box-shadow:0 3px 14px #051a1dcc,inset 0 1px #b5f6dc44;color:#e7fff6}
+body[data-visualmode=storybook] .hud-score b{color:#d3fff2}
+body[data-visualmode=storybook] .hud-score>span{color:#fff1b8}
+body[data-visualmode=storybook] .bar{height:13px;border:1px solid #0d514e;background:#041517}
+body[data-visualmode=storybook] .bar i{background:#48d5c2}
 
 /* Compact rounded target HUD inspired by the reference overlay. */
 .hud-score{width:min(390px,calc(100% - 24px));height:30px;grid-template-columns:minmax(0,1fr) minmax(72px,1.05fr) minmax(0,1fr);gap:8px;padding:0 10px;border-radius:18px;background:#07101be8;border-color:#394358;box-shadow:0 3px 16px #0008;font-size:10px}

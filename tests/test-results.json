@@ -17,6 +17,10 @@
       "pass": true
     },
     {
+      "name": "Storybook visual mode and cartoon pickup sound are valid settings",
+      "pass": true
+    },
+    {
       "name": "Short starting length and fractional gold reward are supported",
       "pass": true
     },

@@ -95,7 +95,20 @@
     }
     collect(s,f){
       if(!f.alive||!s.alive)return;f.alive=false;s.score+=f.value;s.length=Math.min(this.cfg.maxLength,s.length+this.cfg.growth*f.size);s.widthFactor=Math.min(2.35,(s.widthFactor||1)+(this.cfg.widthGrowth??.012)*f.size);s.collected++;s._points=null;
-      if(s.player){if(this.cfg.absorption)this.effects.push({x:f.x,y:f.y,tx:s.x,ty:s.y,age:0,duration:.18,type:'eat',r:this.cfg.foodSize*f.size,gold:f.gold||f.dropped});if(this.onEat)this.onEat(f);}
+      if(s.player){
+        if(this.cfg.absorption)this.effects.push({x:f.x,y:f.y,tx:s.x,ty:s.y,age:0,duration:.18,type:'eat',r:this.cfg.foodSize*f.size,gold:f.gold||f.dropped});
+        if(this.cfg.visualMode==='storybook'&&this.cfg.pickupNumbers){
+          // Merge simultaneous pickups; cap text independently of particle effects.
+          const last=this.effects.findLast(e=>e.type==='reward'&&e.age<.065);
+          if(last)last.value+=f.value;
+          else{
+            const rewards=this.effects.filter(e=>e.type==='reward');
+            if(rewards.length>=16)this.effects.splice(this.effects.indexOf(rewards[0]),1);
+            this.effects.push({type:'reward',value:f.value,x:s.x,y:s.y-s.radius-8,age:0,duration:1.05});
+          }
+        }
+        if(this.onEat)this.onEat(f);
+      }
     }
     kill(s,killer){
       if(!s.alive)return;s.alive=false;if(killer&&killer!==s)killer.kills++;

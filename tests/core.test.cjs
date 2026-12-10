@@ -189,5 +189,45 @@ test('Player collision assist protects head and neck from both sides, but not bo
   const a=bots.snakes[1],b=bots.snakes[2];for(const s of bots.snakes){s.spawnTime=0;s.advance=()=>{};s._points=null;}
   a.x=b.x=1000;a.y=b.y=1000;a.trail=[{x:995,y:1000}];b.trail=[{x:1005,y:1000}];bots.update(1/60,{});assert.equal(a.alive,false);assert.equal(b.alive,false);
 });
+test('Storybook reward captions preserve exact value, merge bursts, expire and stay bounded',()=>{
+  const w=world({visualMode:'storybook',pickupNumbers:true,foodValue:.25,collision:'safe',absorption:false});
+  const collect=value=>w.collect(w.player,{alive:true,x:w.player.x,y:w.player.y,value,size:1});
+  const score=w.player.score;collect(.25);collect(.5);
+  let rewards=w.effects.filter(e=>e.type==='reward');assert.equal(rewards.length,1);assert.equal(rewards[0].value,.75);assert.equal(w.player.score,score+.75);
+  for(let i=0;i<40;i++){for(const e of w.effects)e.age+=.07;collect(.25);}assert.ok(w.effects.filter(e=>e.type==='reward').length<=16);
+  w.food=[];w.cfg.foodRate=0;
+  for(let i=0;i<80;i++)w.update(1/60,{});assert.equal(w.effects.filter(e=>e.type==='reward').length,0);
+  w.cfg.pickupNumbers=false;collect(1);assert.equal(w.effects.filter(e=>e.type==='reward').length,0);
+  w.cfg.pickupNumbers=true;w.cfg.visualMode='default';collect(1);assert.equal(w.effects.filter(e=>e.type==='reward').length,0);
+  assert.equal(S.referenceScore(18516),'18.516');assert.equal(S.referenceScore(.25),'0,25');
+});
+vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/renderer.js'),'utf8'),context);
+function cameraScene(over={}){const w=world(over),r=Object.create(S.Renderer.prototype);r.cfg=w.cfg;r.w=390;r.camera={x:0,y:0,scale:1};r.updateCamera(w,1/60);return{w,r};}
+test('Food and width growth never zoom out, including at round start',()=>{
+  const {w,r}=cameraScene();const start=r.camera.scale;assert.equal(start,.9);
+  for(let i=0;i<100;i++){w.collect(w.player,{alive:true,x:0,y:0,value:240,size:1});w.player.displayRadius=w.player.radius;w.time+=1/60;r.updateCamera(w,1/60);assert.equal(r.camera.scale,start);}
+  w.reset();r.updateCamera(w,1/60);assert.equal(r.camera.scale,start);
+});
+test('Player kill zoom eases in, holds, returns, supports repeat kills and respects toggle',()=>{
+  const {w,r}=cameraScene({aiEnabled:true,aiCount:2,aiMin:0});const base=r.camera.scale;
+  w.time=5;w.kill(w.snakes[1],w.player);r.updateCamera(w,1/60);assert.equal(r.camera.scale,base);
+  w.time+=.15;r.updateCamera(w,1/60);const partial=r.camera.scale;assert.ok(partial>base&&partial<base*1.3);
+  w.kill(w.snakes[2],w.player);r.updateCamera(w,1/60);assert.ok(Math.abs(r.camera.scale-partial)<1e-10,'Repeat kill snapped camera');
+  w.time+=.4;r.updateCamera(w,1/60);assert.ok(Math.abs(r.camera.scale-base*1.3)<1e-10);
+  const peak=r.camera.scale;r.updateCamera(w,1/60);assert.equal(r.camera.scale,peak,'Paused world changed effect');
+  w.time+=1;r.updateCamera(w,1/60);assert.ok(r.camera.scale<peak&&r.camera.scale>base);
+  w.time+=1;r.updateCamera(w,1/60);assert.equal(r.camera.scale,base);assert.equal(w.cfg.zoom,1);
+  w.cfg.killZoom=false;w.player.kills++;r.updateCamera(w,1/60);w.time+=.5;r.updateCamera(w,1/60);assert.equal(r.camera.scale,base);
+  w.cfg.killZoom=true;r.updateCamera(w,1/60);assert.equal(r.camera.scale,base,'Re-enable replayed old kill');
+  w.player.kills++;r.updateCamera(w,1/60);w.time+=.4;r.updateCamera(w,1/60);assert.ok(r.camera.scale>base);
+  w.reset();r.updateCamera(w,1/60);assert.equal(r.camera.scale,base,'Effect survived restart');
+  w.demo=true;w.player.kills++;r.updateCamera(w,1/60);w.time+=.5;r.updateCamera(w,1/60);assert.equal(r.camera.scale,base);
+});
+test('Kill zoom is frame-rate independent and manual zoom still works',()=>{
+  function simulate(hz){const {w,r}=cameraScene();w.player.kills++;r.updateCamera(w,0);for(let i=0;i<hz;i++){w.time+=1/hz;r.updateCamera(w,1/hz);}return r.camera.scale;}
+  assert.ok(Math.abs(simulate(30)-simulate(120))<1e-10);
+  const {w,r}=cameraScene();w.cfg.zoom=.6;for(let i=0;i<120;i++)r.updateCamera(w,1/60);assert.ok(r.camera.scale<.6&&r.camera.scale>.54);
+  assert.equal(S.sanitize({killZoom:false}).killZoom,false);assert.equal(S.sanitize({killZoomStrength:200}).killZoomStrength,1.8);assert.equal(S.sanitize({killZoomDuration:0}).killZoomDuration,.8);
+});
 console.log(`${tests.filter(t=>t.pass).length}/${tests.length} tests passed`);
 fs.writeFileSync(path.join(__dirname,'test-results.json'),JSON.stringify({tests},null,2));

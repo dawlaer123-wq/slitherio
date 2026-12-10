@@ -337,10 +337,37 @@
       if(style!=='minimal'||cartoon){c.strokeStyle=cartoon?'#a2efba':cfg.labelBorder;c.globalAlpha=.96;c.lineWidth=cartoon?1.5:style==='video'?1.2:1;c.stroke();if(cartoon){c.beginPath();c.roundRect(x-width/2+2,y-height+2,width-4,height-4,Math.max(2,radius-2));c.strokeStyle='#ffffff26';c.globalAlpha=1;c.lineWidth=1;c.stroke();}}
       c.globalAlpha=1;c.fillStyle=cartoon?'#d8ffe3':cfg.labelText||cfg.textColor;c.textAlign='center';c.textBaseline='middle';if(cartoon){c.shadowColor='#6dc48a55';c.shadowBlur=2;}c.fillText(text,x,y-height/2);c.restore();
    }
+   updateCamera(world,dt=1/60){
+     const p=world.player,cam=this.camera,cfg=this.cfg,base=cfg.zoom*(this.w<600?.9:1.05);
+     // A new round starts at its chosen scale. Food/width never change the camera.
+     if(this.cameraPlayer!==p){
+       this.cameraPlayer=p;this.cameraKills=p.kills;this.killZoomStart=null;
+       cam.x=p.x;cam.y=p.y;cam.scale=base;
+     }
+     if(p.kills>this.cameraKills&&!world.demo&&p.alive&&cfg.killZoom){
+       this.killZoomFrom=this.killZoomEnvelope||0;this.killZoomStart=world.time;
+     }
+     this.cameraKills=p.kills;
+     if(!cfg.killZoom||world.demo||!p.alive)this.killZoomStart=null;
+     let envelope=0;
+     if(this.killZoomStart!==null){
+       const t=Math.max(0,(world.time-this.killZoomStart)/cfg.killZoomDuration),ease=v=>v*v*(3-2*v);
+       if(t>=1)this.killZoomStart=null;
+       else envelope=t<.12?this.killZoomFrom+(1-this.killZoomFrom)*ease(t/.12):t<.38?1:1-ease((t-.38)/.62);
+     }
+     const smooth=1-Math.exp(-Math.max(0,dt)*4.5);
+     cam.x+=(p.x-cam.x)*smooth;cam.y+=(p.y-cam.y)*smooth;
+     // Smooth manual zoom independently, so a kill never overwrites saved zoom.
+     this.baseCameraScale=this.cameraBasePlayer===p?this.baseCameraScale:base;
+     this.cameraBasePlayer=p;
+     this.baseCameraScale+=(base-this.baseCameraScale)*(1-Math.exp(-Math.max(0,dt)*2));
+     this.killZoomEnvelope=envelope;
+     cam.scale=this.baseCameraScale*(1+(cfg.killZoomStrength-1)*envelope);
+     return cam.scale;
+   }
    render(world,dt=1/60){
      const c=this.ctx,cfg=this.cfg,p=world.player;this.worldSize=world.size;const cam=this.camera;
-     if(!cam.x){cam.x=p.x;cam.y=p.y;}const smooth=1-Math.exp(-dt*4.5);cam.x+=(p.x-cam.x)*smooth;cam.y+=(p.y-cam.y)*smooth;
-     const targetScale=cfg.zoom*(this.w<600?.9:1.05)/Math.max(1,Math.sqrt((p.displayRadius??p.radius)/17));cam.scale+=(targetScale-cam.scale)*(1-Math.exp(-dt*2));const z=cam.scale;
+     const z=this.updateCamera(world,dt);
      c.setTransform(this.dpr,0,0,this.dpr,0,0);c.fillStyle='#070d14';c.fillRect(0,0,this.w,this.h);c.save();c.translate(this.w/2,this.h*.48);c.scale(z,z);c.translate(-cam.x,-cam.y);
      const left=cam.x-this.w/2/z-100,top=cam.y-this.h*.48/z-100,width=this.w/z+200,height=this.h/z+200;
      this.drawBackground(c,left,top,width,height);

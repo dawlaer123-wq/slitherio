@@ -336,10 +336,10 @@
      const p=S.getPalette(name,this.cfg);c.save();c.translate(x,y);c.beginPath();c.arc(0,0,r,0,TAU);c.clip();for(let i=0;i<3;i++){c.fillStyle=p.colors[i];if(['peru','italy','romania'].includes(name))c.fillRect(-r+i*r*2/3,-r,r*2/3+.5,r*2);else if(['colombia','ecuador'].includes(name)){const top=[-r,0,r*.5][i],height=[r,r*.5,r*.5][i];c.fillRect(-r,top,r*2,height+.5);}else if(name==='spain'){const top=[-r,-r*.5,r*.5][i],height=[r*.5,r,r*.5][i];c.fillRect(-r,top,r*2,height+.5);}else c.fillRect(-r,-r+i*r*2/3,r*2,r*2/3+.5);}if(name==='venezuela'){for(let i=0;i<8;i++){const a=Math.PI+i*Math.PI/7;star(c,Math.cos(a)*r*.44,Math.sin(a)*r*.44+r*.13,r*.075,'#fff');}}else if(name==='ecuador'){ecuadorCrest(c,r*.48);}else if(name==='argentina'||name==='original'){c.save();sun(c,r*.29,'#e8b430');c.restore();}else if(!['bolivia','peru','italy','spain','hungary','romania','colombia','ecuador'].includes(name))star(c,0,0,r*.35,p.decor);const g=c.createLinearGradient(0,-r,0,r);g.addColorStop(0,'#ffffff66');g.addColorStop(.4,'#ffffff00');g.addColorStop(1,'#00000066');c.fillStyle=g;c.fillRect(-r,-r,r*2,r*2);c.restore();c.strokeStyle='#c0d9e577';c.lineWidth=1;c.beginPath();c.arc(x,y,r-.5,0,TAU);c.stroke();
    }
    label(c,s,scale){
-      const cfg=this.cfg,amount=s.displayScore??s.score,text=(cfg.visualMode==='storybook'?S.referenceScore(amount):S.formatScore(amount))+(cfg.labelCurrency===false?'':' '+cfg.currency),cartoon=cfg.visualMode==='storybook';
+      const cfg=this.cfg,amount=s.displayScore??s.score,showCurrency=cfg.labelCurrency!==false&&(s.player||cfg.enemyLabelCurrency!==false),text=(cfg.visualMode==='storybook'?S.referenceScore(amount):S.formatScore(amount))+(showCurrency?' '+cfg.currency:''),cartoon=cfg.visualMode==='storybook';
       const style=cfg.labelStyle||'video',size=Math.max(9,(cartoon?14:11)*cfg.labelScale/Math.sqrt(scale));c.font=`${style==='video'||cartoon?'700':'600'} ${size}px ${cartoon?'Arial Black,Arial,sans-serif':'Consolas,ui-monospace,monospace'}`;
      // Reserve digits up to the round goal: no width jitter as decimals change.
-     const reserve=S.formatScore(Math.max(cfg.goal,s.score)).length+(cfg.labelCurrency===false?0:1+cfg.currency.length);
+     const reserve=S.formatScore(Math.max(cfg.goal,s.score)).length+(showCurrency?1+cfg.currency.length:0);
       const widthKey=c.font+'|'+Math.max(reserve,text.length)+'|'+style+'|'+cartoon;if(s._labelWidthKey!==widthKey){s._labelWidth=c.measureText('0'.repeat(Math.max(reserve,text.length))).width+(cartoon?14:12)*cfg.labelScale;s._labelWidthKey=widthKey;}
       const width=s._labelWidth,height=(cartoon?23:18)*cfg.labelScale,x=s.x,y=s.y-(s.displayRadius??s.radius)-cfg.labelOffset;
       c.save();c.globalAlpha=.98;c.shadowColor=cartoon?'#05201dcc':'#000';c.shadowBlur=style==='minimal'&&!cartoon?0:(cartoon?12:10)*cfg.labelShadow;c.shadowOffsetY=cartoon?3:2;
@@ -394,7 +394,7 @@
      if(cfg.labels&&cfg.numbers)for(const s of visible)this.label(c,s,z);
      if(cfg.visualMode==='storybook'&&cfg.pickupNumbers&&cfg.numbers){
        c.save();c.font=`900 ${15*cfg.pickupNumberScale/Math.sqrt(z)}px Arial,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=3/Math.sqrt(z);
-       for(const e of world.effects){if(e.type!=='reward')continue;const t=e.age/e.duration,text='+'+S.referenceScore(e.value)+' '+cfg.currency,y=e.y-48*t/Math.sqrt(z);c.globalAlpha=Math.min(1,(1-t)*3);c.strokeStyle='#182017';c.strokeText(text,e.x,y);c.fillStyle='#ffe79a';c.fillText(text,e.x,y);}
+       for(const e of world.effects){if(e.type!=='reward')continue;const t=e.age/e.duration,text='+'+S.referenceScore(e.value)+(cfg.pickupCurrency===false?'':' '+cfg.currency),y=e.y-48*t/Math.sqrt(z);c.globalAlpha=Math.min(1,(1-t)*3);c.strokeStyle='#182017';c.strokeText(text,e.x,y);c.fillStyle='#ffe79a';c.fillText(text,e.x,y);}
        c.restore();
      }
 

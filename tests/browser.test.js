@@ -97,6 +97,36 @@
    assert(!/PTS|столкновение|объектов|соперников/i.test(result.textContent),'Result still has stats');
    assert(!w.document.getElementById('stats'),'Old FPS/length/player statistics remain');
  });
+ await test('Currency labels can be hidden independently for pickups and enemies',()=>{
+   tab('ui');
+   change('currency','Tokens');
+   change('pickupCurrency',false);
+   change('enemyLabelCurrency',false);
+   app.cfg.visualMode='storybook';
+   app.cfg.pickupNumbers=true;
+   app.cfg.numbers=true;
+   const ctx=app.renderer.ctx,oldFill=ctx.fillText,oldStroke=ctx.strokeText,texts=[];
+   try{
+     ctx.fillText=function(text,...args){texts.push(String(text));return oldFill.call(this,text,...args);};
+     ctx.strokeText=function(text,...args){return oldStroke.call(this,text,...args);};
+     app.world.effects=[{type:'reward',age:0,duration:1,value:0.25,x:0,y:0}];
+     app.renderer.render(app.world,1/60);
+     assert(texts.includes('+0,25'),'Pickup amount did not hide currency');
+     assert(!texts.includes('+0,25 Tokens'),'Pickup currency was still visible');
+     texts.length=0;
+     const enemy=app.world.snakes.find(s=>!s.player);
+     assert(enemy,'No enemy available for label test');
+     enemy.displayScore=20;enemy.score=20;
+     app.renderer.label(ctx,enemy,1);
+     assert(texts.includes('20'),'Enemy numeric label missing');
+     assert(!texts.includes('20 Tokens'),'Enemy currency was not hidden');
+     texts.length=0;
+     app.renderer.label(ctx,app.world.player,1);
+     assert(texts.includes(S.referenceScore(app.world.player.displayScore??app.world.player.score)+' Tokens'),'Player currency should remain visible');
+   }finally{ctx.fillText=oldFill;ctx.strokeText=oldStroke;}
+   change('pickupCurrency',true);
+   change('enemyLabelCurrency',true);
+ });
  await test('High-resolution PNG keeps exact source bytes and persists via IndexedDB',async()=>{
    const c=w.document.createElement('canvas');c.width=2400;c.height=700;const ctx=c.getContext('2d'),data=ctx.createImageData(c.width,c.height);
    let seed=123456;for(let i=0;i<data.data.length;i+=4){seed=(Math.imul(seed,1664525)+1013904223)>>>0;data.data[i]=seed>>>24;data.data[i+1]=seed>>>16&255;data.data[i+2]=seed>>>8&255;data.data[i+3]=255;}ctx.putImageData(data,0,0);

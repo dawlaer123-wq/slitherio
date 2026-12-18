@@ -45,7 +45,7 @@
       "pass": true
     },
     {
-      "name": "Pickup whoosh volume is configurable and kill-sound setting is removed",
+      "name": "Pickup sound choices and shared sound volume are configurable",
       "pass": true
     },
     {

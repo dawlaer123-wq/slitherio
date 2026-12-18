@@ -9,7 +9,7 @@
    ro:{play:'JOACĂ ↗',settings:'Setări arenă ⚙',restart:'RUNDU NOU',menu:'Meniu principal',resume:'CONTINUĂ',description:'Adună aur. Crește. Depășește-ți rivalii.',tagline:'O LUME CARE NU SE OPREȘTE NICIODATĂ',input:'MOUSE / WASD / JOYSTICK',virtualPoints:'PUNCTE VIRTUALE',pause:'Pauză',takeTime:'JOACĂ ÎN RITMUL TĂU',boost:'ACCELERARE',skin:'Schimbă aspectul',joystick:'Joystick virtual',arenaLabel:'Arena de joc. Control cu mouse-ul, WASD sau joystick',startHint:'Urmează aurul · SPACE / SHIFT / C — accelerează'}
  };
  class App{
-   constructor(){this.cfg=S.storage.settings();this.renderer=new S.Renderer($('game'),this.cfg);this.world=new S.World(this.cfg);this.world.onEnd=win=>this.finish(win);this.world.onEat=f=>this.sound(f);this.paused=false;this.playing=false;this.keys=new Set();this.input={angle:undefined,boost:false};this.mouse=null;this.joy=null;this.boostPointers=new Set();this.accumulator=0;this.last=0;this.fps=60;this.lastHud=0;this.toastTimer=0;this.audio=null;
+   constructor(){this.cfg=S.storage.settings();this.renderer=new S.Renderer($('game'),this.cfg);this.world=new S.World(this.cfg);this.world.onEnd=win=>this.finish(win);this.world.onEat=()=>this.sound();this.world.onKill=()=>this.soundKill();this.paused=false;this.playing=false;this.keys=new Set();this.input={angle:undefined,boost:false};this.mouse=null;this.joy=null;this.boostPointers=new Set();this.accumulator=0;this.last=0;this.fps=60;this.lastHud=0;this.toastTimer=0;
      this.ready=S.storage.restoreBackground(this.cfg).then(()=>{if(this.cfg.background){this.changed();}}).catch(()=>{this.toast('Не удалось восстановить фон. Загрузите изображение ещё раз.');});
      this.admin=new S.Admin(this);this.bind();this.changed();this.menuSkins();requestAnimationFrame(t=>this.frame(t));if(new URLSearchParams(location.search).get('admin')==='1')this.admin.open();
    }
@@ -65,21 +65,20 @@
      if(!this.paused){this.direction();this.accumulator+=dt;let steps=0;while(this.accumulator>=1/60&&steps++<3){this.world.update(1/60,this.input);this.accumulator-=1/60;}if(this.accumulator>=1/60)this.accumulator%=1/60;}else this.accumulator=0;
      this.animateIndicators(dt);if(!this.paused||this.dirty){this.renderer.render(this.world,dt);this.dirty=false;}this.hud();if(this.admin.visible&&(this.lastPreview===undefined||t-this.lastPreview>=1000/30)){this.lastPreview=t;this.renderer.preview($('preview'),t/1000);}requestAnimationFrame(v=>this.frame(v));
    }
-   soundInit(){if(!this.cfg.sound)return;try{if(!this.whooshAudio){this.whooshAudio=new Audio('assets/audio/sword-swing-sound.mp3');this.whooshAudio.preload='auto';}}catch{}}
-   sound(){
+   soundInit(){if(!this.cfg.sound)return;try{if(!this.audioContext)this.audioContext=new(window.AudioContext||window.webkitAudioContext)();if(this.audioContext.state==='suspended')this.audioContext.resume();if(!this.killAudio){this.killAudio=new Audio('assets/audio/sword-swing-sound.mp3');this.killAudio.preload='auto';}if(!this.videoPickupAudio){this.videoPickupAudio=new Audio('assets/audio/video-pickup.mp3');this.videoPickupAudio.preload='auto';}}catch{}}
+   sound(force=false){
      if(!this.cfg.sound)return;
-     const now=performance.now();if(now-(this.lastSound||0)<32)return;this.lastSound=now;
-     this.playWhoosh();
+     this.soundInit();if(this.cfg.pickupSound==='video'){if(!this.videoPickupAudio)return;const clip=this.videoPickupAudio.cloneNode();clip.volume=S.clamp(Number(this.cfg.pickupVolume)*Number(this.cfg.sound?1:0)||0,0,1);clip.play().catch(()=>{});return;}const audio=this.audioContext;if(!audio||audio.state!=='running')return;
+     const now=audio.currentTime;if(!force&&now-(this.lastSound||0)<.032)return;this.lastSound=now;
+     const presets={soft:{type:'sine',from:390,to:245,duration:.055,volume:.018},crystal:{type:'sine',from:660,to:990,duration:.085,volume:.014},bubble:{type:'sine',from:520,to:285,duration:.075,volume:.02},spark:{type:'triangle',from:1180,to:760,duration:.045,volume:.014},pluck:{type:'triangle',from:310,to:185,duration:.065,volume:.022}};
+     const p=presets[this.cfg.pickupSound]||presets.soft,o=audio.createOscillator(),g=audio.createGain(),volume=S.clamp(Number(this.cfg.pickupVolume)||0,0,1);
+     o.type=p.type;o.frequency.setValueAtTime(p.from,now);o.frequency.exponentialRampToValueAtTime(p.to,now+p.duration*.85);
+     g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(p.volume*volume,now+.003);g.gain.exponentialRampToValueAtTime(.0001,now+p.duration);
+     o.connect(g);g.connect(audio.destination);o.start(now);o.stop(now+p.duration);
+     if(this.cfg.pickupSound==='crystal'){const second=audio.createOscillator(),gain=audio.createGain();second.type='sine';second.frequency.setValueAtTime(1320,now+.012);gain.gain.setValueAtTime(.0001,now+.012);gain.gain.exponentialRampToValueAtTime(.006*volume,now+.017);gain.gain.exponentialRampToValueAtTime(.0001,now+.085);second.connect(gain);gain.connect(audio.destination);second.start(now+.012);second.stop(now+.09);}
    }
-   soundPreview(){if(!this.cfg.sound)return;this.soundInit();this.playWhoosh();}
-   playWhoosh(){
-     if(!this.cfg.sound)return;
-     try{
-       this.soundInit();if(!this.whooshAudio)return;
-       const audio=this.whooshAudio.cloneNode();audio.volume=S.clamp(Number(this.cfg.soundVolume)||0,0,1);
-       audio.play().catch(()=>{});
-     }catch{}
-   }
+   soundKill(){if(!this.cfg.sound)return;try{this.soundInit();if(!this.killAudio)return;const audio=this.killAudio.cloneNode();audio.volume=S.clamp(Number(this.cfg.soundVolume)||0,0,1);audio.play().catch(()=>{});}catch{}}
+   soundPreview(){this.sound(true);}
  }
  S.app=new App();
 })(window.SA);

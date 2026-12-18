@@ -53,12 +53,17 @@ test('Food pickup sound is enabled once for existing installs but a later opt-ou
   }finally{context.localStorage.getItem=get;context.localStorage.setItem=set;}
 });
 test('All configurable defaults have schema or asset metadata',()=>{for(const k of Object.keys(S.defaults))assert.ok(S.schema.some(s=>s[0]===k)||['background','backgroundName'].includes(k),k);});
-test('Pickup whoosh volume is configurable and kill-sound setting is removed',()=>{
+test('Pickup sound choices and shared sound volume are configurable',()=>{
   assert.equal(S.defaults.soundVolume,.85);
+  assert.equal(S.defaults.pickupSound,'video');
+  assert.equal(S.defaults.pickupVolume,.85);
+  assert.deepEqual(Array.from(S.schema.find(v=>v[0]==='pickupSound')[3]),['video','soft','crystal','bubble','spark','pluck']);
+  assert.equal(S.sanitize({pickupVolume:2}).pickupVolume,1);
+  assert.equal(S.sanitize({pickupVolume:-1}).pickupVolume,0);
   assert.equal(S.sanitize({soundVolume:2}).soundVolume,1);
   assert.equal(S.sanitize({soundVolume:-1}).soundVolume,0);
-  assert.equal(S.schema.some(v=>v[0]==='pickupSound'||v[0]==='killSound'),false);
-  assert.equal(Object.hasOwn(S.defaults,'killSoundEnabled'),false);
+  assert.equal(S.sanitize({pickupSound:'invalid'}).pickupSound,'video');
+  assert.equal(S.sanitize({pickupSound:'pluck'}).pickupSound,'pluck');
   assert.equal(S.sanitize({flagOffset:500}).flagOffset,180);assert.equal(S.sanitize({flagOffset:-20}).flagOffset,0);
 });
 test('Player eliminations emit kill audio events only for opponent kills by the player',()=>{

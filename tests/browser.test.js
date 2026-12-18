@@ -127,22 +127,25 @@
    change('pickupCurrency',true);
    change('enemyLabelCurrency',true);
  });
- await test('One supplied MP3 is used for coin pickup, enemy kill and preview at adjustable volume',()=>{
+ await test('Coin pickup presets and supplied kill MP3 play only on their own events',()=>{
    tab('ui');
-   assert(!w.document.getElementById('setting-pickupSound'),'Old pickup presets should be removed');
-   assert(!w.document.getElementById('setting-killSound'),'Old kill presets should be removed');
+   assert(w.document.getElementById('setting-pickupSound'),'Pickup sound selector missing');
    assert(w.document.getElementById('setting-soundVolume'),'Sound volume control missing');
-   assert(w.document.getElementById('setting-killSoundEnabled'),'Kill sound toggle missing');
-   const previous={audio:app.whooshAudio,sound:app.cfg.sound,volume:app.cfg.soundVolume,enabled:app.cfg.killSoundEnabled};
-   const played=[];app.whooshAudio={cloneNode(){return{volume:0,play(){played.push({src:app.whooshAudio.src,volume:this.volume});return Promise.resolve();}};},src:'assets/audio/sword-swing-sound.mp3'};
-   app.cfg.sound=true;app.cfg.soundVolume=.63;app.cfg.killSoundEnabled=true;
+   assert(w.document.querySelector('button')&&[...w.document.querySelectorAll('#panel button')].some(b=>b.textContent==='Прослушать звук подбора'),'Pickup preview missing');
+   const previous={context:app.audioContext,killAudio:app.killAudio,pickupAudio:app.videoPickupAudio,sound:app.cfg.sound,volume:app.cfg.soundVolume,pickupVolume:app.cfg.pickupVolume,pickup:app.cfg.pickupSound};
+   let oscillatorCount=0;const makeNode=()=>({frequency:{setValueAtTime(){},exponentialRampToValueAtTime(){}},gain:{setValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){},start(){},stop(){},type:''});
+   app.audioContext={state:'running',currentTime:2,destination:{},createOscillator(){oscillatorCount++;return makeNode();},createGain(){return makeNode();}};
+   app.videoPickupAudio={cloneNode(){return{volume:0,play(){played.push({src:'assets/audio/video-pickup.mp3',volume:this.volume});return Promise.resolve();}};}};
+   const played=[];app.killAudio={cloneNode(){return{volume:0,play(){played.push({src:app.killAudio.src,volume:this.volume});return Promise.resolve();}};},src:'assets/audio/sword-swing-sound.mp3'};
+   app.cfg.sound=true;app.cfg.soundVolume=.63;app.cfg.pickupVolume=.41;app.cfg.pickupSound='video';
    try{
-     app.sound();assert(played.at(-1).volume===.63,'Pickup sound volume setting not applied');
-     app.soundKill();assert(played.at(-1).volume===.63,'Kill sound volume setting not applied');
-     app.soundPreview();assert(played.at(-1).volume===.63,'Preview volume setting not applied');
-     assert(played.every(item=>item.src==='assets/audio/sword-swing-sound.mp3'),'A second sound asset was used');
-     app.cfg.killSoundEnabled=false;const count=played.length;app.soundKill();assert(played.length===count,'Disabled kill sound played');
-   }finally{app.whooshAudio=previous.audio;app.cfg.sound=previous.sound;app.cfg.soundVolume=previous.volume;app.cfg.killSoundEnabled=previous.enabled;}
+     app.world.onEat({});assert(oscillatorCount===0&&played.at(-1).src==='assets/audio/video-pickup.mp3'&&played.at(-1).volume===.41,'Video pickup sound did not use its own volume');
+     app.soundPreview();assert(played.length===2,'Pickup preview did not play the video sound');
+     app.cfg.pickupSound='crystal';app.world.onEat({});assert(oscillatorCount===2,'Coin pickup did not use the selected synthesized preset');
+     app.world.onKill({});assert(played.length===3&&played.at(-1).src==='assets/audio/sword-swing-sound.mp3','Kill event did not play the supplied MP3');
+     assert(played.at(-1).volume===.63,'Kill sound volume setting not applied');
+     app.cfg.sound=false;app.world.onEat({});app.world.onKill({});assert(oscillatorCount===2&&played.length===3,'Disabled sound effects still played');
+   }finally{app.audioContext=previous.context;app.killAudio=previous.killAudio;app.videoPickupAudio=previous.pickupAudio;app.cfg.sound=previous.sound;app.cfg.soundVolume=previous.volume;app.cfg.pickupVolume=previous.pickupVolume;app.cfg.pickupSound=previous.pickup;}
  });
  await test('High-resolution PNG keeps exact source bytes and persists via IndexedDB',async()=>{
    const c=w.document.createElement('canvas');c.width=2400;c.height=700;const ctx=c.getContext('2d'),data=ctx.createImageData(c.width,c.height);

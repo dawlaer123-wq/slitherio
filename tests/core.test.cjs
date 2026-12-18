@@ -12,11 +12,9 @@ test('Colombia and Ecuador have wide yellow bands and remain exclusive to the pl
  for(const skin of ['colombia','ecuador']){assert.equal(S.sanitize({skin}).skin,skin);assert.deepEqual(Array.from(S.palettes[skin].bandCuts),[0,.5]);assert.ok(!S.botSkins.includes(skin));const w=world({skin,aiEnabled:true,aiCount:8,aiMin:0});assert.equal(w.player.skin,skin);assert.ok(w.snakes.filter(s=>!s.player).every(s=>S.botSkins.includes(s.skin)));}
  assert.equal(S.palettes.colombia.pattern,'none');assert.equal(S.palettes.ecuador.pattern,'ecuadorCrest');
 });
-test('Storybook visual mode and cartoon pickup sound are valid settings',()=>{
-  assert.equal(S.sanitize({visualMode:'storybook',pickupSound:'cartoonCoin'}).visualMode,'storybook');
-  assert.equal(S.sanitize({visualMode:'storybook',pickupSound:'cartoonCoin'}).pickupSound,'cartoonCoin');
-  assert.equal(S.sanitize({visualMode:'unknown',pickupSound:'unknown'}).visualMode,S.defaults.visualMode);
-  assert.equal(S.sanitize({visualMode:'unknown',pickupSound:'unknown'}).pickupSound,S.defaults.pickupSound);
+test('Storybook visual mode remains a valid setting',()=>{
+  assert.equal(S.sanitize({visualMode:'storybook'}).visualMode,'storybook');
+  assert.equal(S.sanitize({visualMode:'unknown'}).visualMode,S.defaults.visualMode);
   assert.equal(S.schema.find(v=>v[0]==='visualMode')[3].includes('storybook'),true);
 });
 test('Short starting length and fractional gold reward are supported',()=>{
@@ -42,11 +40,12 @@ test('Food pickup sound is enabled once for existing installs but a later opt-ou
   }finally{context.localStorage.getItem=get;context.localStorage.setItem=set;}
 });
 test('All configurable defaults have schema or asset metadata',()=>{for(const k of Object.keys(S.defaults))assert.ok(S.schema.some(s=>s[0]===k)||['background','backgroundName'].includes(k),k);});
-test('Pickup and kill sound presets plus flag offset sanitize to supported options and range',()=>{
-  assert.deepEqual(Array.from(S.schema.find(v=>v[0]==='pickupSound')[3]),['soft','crystal','bubble','spark','pluck','cartoonCoin','coinWhoosh','brightWhoosh']);
-  assert.deepEqual(Array.from(S.schema.find(v=>v[0]==='killSound')[3]),['swift','airy','deep','bright']);
-  assert.equal(S.sanitize({pickupSound:'unknown',killSound:'unknown',killSoundEnabled:false}).pickupSound,S.defaults.pickupSound);
-  assert.equal(S.sanitize({killSound:'unknown'}).killSound,S.defaults.killSound);
+test('Single shared whoosh sound volume and kill toggle sanitize correctly',()=>{
+  assert.equal(S.defaults.soundVolume,.85);
+  assert.equal(S.sanitize({soundVolume:2}).soundVolume,1);
+  assert.equal(S.sanitize({soundVolume:-1}).soundVolume,0);
+  assert.equal(S.schema.some(v=>v[0]==='pickupSound'||v[0]==='killSound'),false);
+  assert.equal(S.sanitize({killSoundEnabled:false}).killSoundEnabled,false);
   assert.equal(S.sanitize({killSoundEnabled:false}).killSoundEnabled,false);
   assert.equal(S.sanitize({flagOffset:500}).flagOffset,180);assert.equal(S.sanitize({flagOffset:-20}).flagOffset,0);
 });

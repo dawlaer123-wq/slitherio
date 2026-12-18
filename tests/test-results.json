@@ -17,7 +17,15 @@
       "pass": true
     },
     {
-      "name": "Storybook visual mode and cartoon pickup sound are valid settings",
+      "name": "Colombia and Ecuador have wide yellow bands and remain exclusive to the player",
+      "pass": true
+    },
+    {
+      "name": "Costa Rica and Paraguay are player-only flag skins with distinct stripe layouts",
+      "pass": true
+    },
+    {
+      "name": "Storybook visual mode remains a valid setting",
       "pass": true
     },
     {
@@ -37,11 +45,19 @@
       "pass": true
     },
     {
-      "name": "Pickup sound presets and flag offset sanitize to supported options and range",
+      "name": "Pickup whoosh volume is configurable and kill-sound setting is removed",
+      "pass": true
+    },
+    {
+      "name": "Player eliminations emit kill audio events only for opponent kills by the player",
       "pass": true
     },
     {
       "name": "Snake label settings sanitize and expose video-style defaults",
+      "pass": true
+    },
+    {
+      "name": "Currency visibility controls sanitize and are exposed in UI settings",
       "pass": true
     },
     {
@@ -158,6 +174,22 @@
     },
     {
       "name": "Player collision assist protects head and neck from both sides, but not body or boundary",
+      "pass": true
+    },
+    {
+      "name": "Storybook reward captions preserve exact value, merge bursts, expire and stay bounded",
+      "pass": true
+    },
+    {
+      "name": "Food and width growth never zoom out, including at round start",
+      "pass": true
+    },
+    {
+      "name": "Player kill zoom eases in, holds, returns, supports repeat kills and respects toggle",
+      "pass": true
+    },
+    {
+      "name": "Kill zoom is frame-rate independent and manual zoom still works",
       "pass": true
     }
   ]

@@ -12,6 +12,19 @@ test('Colombia and Ecuador have wide yellow bands and remain exclusive to the pl
  for(const skin of ['colombia','ecuador']){assert.equal(S.sanitize({skin}).skin,skin);assert.deepEqual(Array.from(S.palettes[skin].bandCuts),[0,.5]);assert.ok(!S.botSkins.includes(skin));const w=world({skin,aiEnabled:true,aiCount:8,aiMin:0});assert.equal(w.player.skin,skin);assert.ok(w.snakes.filter(s=>!s.player).every(s=>S.botSkins.includes(s.skin)));}
  assert.equal(S.palettes.colombia.pattern,'none');assert.equal(S.palettes.ecuador.pattern,'ecuadorCrest');
 });
+test('Costa Rica and Paraguay are player-only flag skins with distinct stripe layouts',()=>{
+ for(const skin of ['costaRica','paraguay']){
+   assert.equal(S.sanitize({skin}).skin,skin);
+   assert.ok(Array.isArray(S.palettes[skin].bandColors));
+   assert.ok(Array.isArray(S.palettes[skin].bandStops));
+   assert.ok(!S.botSkins.includes(skin));
+   const w=world({skin,aiEnabled:true,aiCount:8,aiMin:0});
+   assert.equal(w.player.skin,skin);
+   assert.ok(w.snakes.filter(s=>!s.player).every(s=>S.botSkins.includes(s.skin)));
+ }
+ assert.deepEqual(Array.from(S.palettes.costaRica.bandColors),['#002b7f','#ffffff','#ce1126','#ffffff','#002b7f']);
+ assert.deepEqual(Array.from(S.palettes.paraguay.bandColors),['#d52b1e','#ffffff','#0038a8']);
+});
 test('Storybook visual mode remains a valid setting',()=>{
   assert.equal(S.sanitize({visualMode:'storybook'}).visualMode,'storybook');
   assert.equal(S.sanitize({visualMode:'unknown'}).visualMode,S.defaults.visualMode);
@@ -40,13 +53,12 @@ test('Food pickup sound is enabled once for existing installs but a later opt-ou
   }finally{context.localStorage.getItem=get;context.localStorage.setItem=set;}
 });
 test('All configurable defaults have schema or asset metadata',()=>{for(const k of Object.keys(S.defaults))assert.ok(S.schema.some(s=>s[0]===k)||['background','backgroundName'].includes(k),k);});
-test('Single shared whoosh sound volume and kill toggle sanitize correctly',()=>{
+test('Pickup whoosh volume is configurable and kill-sound setting is removed',()=>{
   assert.equal(S.defaults.soundVolume,.85);
   assert.equal(S.sanitize({soundVolume:2}).soundVolume,1);
   assert.equal(S.sanitize({soundVolume:-1}).soundVolume,0);
   assert.equal(S.schema.some(v=>v[0]==='pickupSound'||v[0]==='killSound'),false);
-  assert.equal(S.sanitize({killSoundEnabled:false}).killSoundEnabled,false);
-  assert.equal(S.sanitize({killSoundEnabled:false}).killSoundEnabled,false);
+  assert.equal(Object.hasOwn(S.defaults,'killSoundEnabled'),false);
   assert.equal(S.sanitize({flagOffset:500}).flagOffset,180);assert.equal(S.sanitize({flagOffset:-20}).flagOffset,0);
 });
 test('Player eliminations emit kill audio events only for opponent kills by the player',()=>{
@@ -148,9 +160,9 @@ test('Frame independence for 60 Hz fixed simulation',()=>{function simulate(fram
 test('Normal gameplay stability / 20 seconds / finite state',()=>{const w=new S.World(S.clone(S.defaults),321);w.demo=false;w.cfg.collision='safe';const t=performance.now();for(let i=0;i<1200;i++)w.update(1/60,{angle:Math.sin(i/120)});const ms=performance.now()-t;for(const s of w.snakes){assert.ok(Number.isFinite(s.x)&&Number.isFinite(s.y)&&Number.isFinite(s.score));assert.ok(s.trail.length<1700);}assert.ok(w.food.length<8501);console.log('Simulation avg', (ms/1200).toFixed(2),'ms/step');});
 test('AI never uses country flags at spawn, sync, reset or respawn',()=>{
   const allowed=new Set(S.botSkins);
-  const w=world({skin:'venezuela',aiEnabled:true,aiCount:24,aiMin:0,aiMax:24,collision:'safe',respawn:1});
+  const w=world({skin:'costaRica',aiEnabled:true,aiCount:24,aiMin:0,aiMax:24,collision:'safe',respawn:1});
   for(let i=0;i<500;i++)assert.ok(allowed.has(w.randomSkin()));
-  assert.equal(w.player.skin,'venezuela');
+  assert.equal(w.player.skin,'costaRica');
   w.snakes[1].preferredSkin='argentina';w.snakes[1].skin='brazil';w.sync();
   for(const variety of [false,true]){w.cfg.variety=variety;w.sync();assert.ok(w.snakes.filter(s=>!s.player).every(s=>allowed.has(s.skin)&&allowed.has(s.preferredSkin)));}
   w.kill(w.snakes[1]);for(let i=0;i<70;i++)w.update(1/60,{});
@@ -170,7 +182,7 @@ test('Opponent variants use vivid multiband materials and contain no country mot
   assert.equal(S.botSkins.length,37);
   const seen=new Set(),w=world({aiEnabled:true,aiCount:36,aiMin:0,aiMax:40});
   for(let i=0;i<1000;i++)seen.add(w.randomSkin());assert.equal(seen.size,37);
-  for(const key of S.botSkins){const p=S.palettes[key];assert.equal(p.colors.length,3);assert.notEqual(p.colors[0],p.colors[1]);assert.notEqual(p.colors[1],p.colors[2]);assert.equal(p.solidBase,false);assert.ok(p.bandEdge<=.24);assert.ok(['scales','spots','lightning','hex','lattice','spine','rings','flowers','zebra','crystal','mosaic','glyphs','flame','pearl','plates'].includes(p.pattern));assert.ok(!['argentina','venezuela','brazil','italy','spain','peru','bolivia','hungary','romania'].includes(key));}
+  for(const key of S.botSkins){const p=S.palettes[key];assert.equal(p.colors.length,3);assert.notEqual(p.colors[0],p.colors[1]);assert.notEqual(p.colors[1],p.colors[2]);assert.equal(p.solidBase,false);assert.ok(p.bandEdge<=.24);assert.ok(['scales','spots','lightning','hex','lattice','spine','rings','flowers','zebra','crystal','mosaic','glyphs','flame','pearl','plates'].includes(p.pattern));assert.ok(!['argentina','venezuela','brazil','italy','spain','peru','bolivia','hungary','romania','colombia','ecuador','costaRica','paraguay'].includes(key));}
   for(const key of ['electric','carnival','tiger','prism','patchwork','dragon','teal','coral'])assert.ok(S.palettes[key].decor);
 });
 test('Opponent starting scores scale with round entry, including reset and respawn',()=>{

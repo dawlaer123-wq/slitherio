@@ -9,7 +9,7 @@
    ro:{play:'JOACĂ ↗',settings:'Setări arenă ⚙',restart:'RUNDU NOU',menu:'Meniu principal',resume:'CONTINUĂ',description:'Adună aur. Crește. Depășește-ți rivalii.',tagline:'O LUME CARE NU SE OPREȘTE NICIODATĂ',input:'MOUSE / WASD / JOYSTICK',virtualPoints:'PUNCTE VIRTUALE',pause:'Pauză',takeTime:'JOACĂ ÎN RITMUL TĂU',boost:'ACCELERARE',skin:'Schimbă aspectul',joystick:'Joystick virtual',arenaLabel:'Arena de joc. Control cu mouse-ul, WASD sau joystick',startHint:'Urmează aurul · SPACE / SHIFT / C — accelerează'}
  };
  class App{
-   constructor(){this.cfg=S.storage.settings();this.renderer=new S.Renderer($('game'),this.cfg);this.world=new S.World(this.cfg);this.world.onEnd=win=>this.finish(win);this.world.onEat=f=>this.sound(f);this.world.onKill=()=>{if(this.playing&&!this.paused&&!this.world.demo)this.soundKill();};this.paused=false;this.playing=false;this.keys=new Set();this.input={angle:undefined,boost:false};this.mouse=null;this.joy=null;this.boostPointers=new Set();this.accumulator=0;this.last=0;this.fps=60;this.lastHud=0;this.toastTimer=0;this.audio=null;
+   constructor(){this.cfg=S.storage.settings();this.renderer=new S.Renderer($('game'),this.cfg);this.world=new S.World(this.cfg);this.world.onEnd=win=>this.finish(win);this.world.onEat=f=>this.sound(f);this.paused=false;this.playing=false;this.keys=new Set();this.input={angle:undefined,boost:false};this.mouse=null;this.joy=null;this.boostPointers=new Set();this.accumulator=0;this.last=0;this.fps=60;this.lastHud=0;this.toastTimer=0;this.audio=null;
      this.ready=S.storage.restoreBackground(this.cfg).then(()=>{if(this.cfg.background){this.changed();}}).catch(()=>{this.toast('Не удалось восстановить фон. Загрузите изображение ещё раз.');});
      this.admin=new S.Admin(this);this.bind();this.changed();this.menuSkins();requestAnimationFrame(t=>this.frame(t));if(new URLSearchParams(location.search).get('admin')==='1')this.admin.open();
    }
@@ -29,7 +29,7 @@
      if($('toast').classList.contains('visible')&&this.lastGameHint){$('toast').textContent=this.text('startHint');}
    }
    badge(){const cv=document.createElement('canvas');cv.width=112;cv.height=112;this.renderer.badge(cv.getContext('2d'),this.cfg.skin,56,56,55);$('country').replaceChildren(cv);}
-   menuSkins(){if(!this.renderer)return;$('menuSkins').replaceChildren();for(const skin of ['original','venezuela','argentina','bolivia','peru','italy','spain','hungary','romania','colombia','ecuador','custom']){const b=document.createElement('button');b.className=skin===this.cfg.skin?'active':'';b.title=skin.toUpperCase();b.setAttribute('aria-label',skin.toUpperCase());const c=document.createElement('canvas');c.width=92;c.height=80;this.renderer.badge(c.getContext('2d'),skin,46,40,28);b.append(c);b.onclick=()=>{this.admin.chooseSkin(skin);this.badge();};$('menuSkins').append(b);}}
+   menuSkins(){if(!this.renderer)return;$('menuSkins').replaceChildren();for(const skin of ['original','venezuela','argentina','bolivia','peru','italy','spain','hungary','romania','colombia','ecuador','costaRica','paraguay','custom']){const b=document.createElement('button');b.className=skin===this.cfg.skin?'active':'';b.title=skin.toUpperCase();b.setAttribute('aria-label',skin.toUpperCase());const c=document.createElement('canvas');c.width=92;c.height=80;this.renderer.badge(c.getContext('2d'),skin,46,40,28);b.append(c);b.onclick=()=>{this.admin.chooseSkin(skin);this.badge();};$('menuSkins').append(b);}}
    start(){this.playing=true;this.paused=false;this.world.demo=false;this.world.reset();this.renderer.camera.x=this.world.player.x;this.renderer.camera.y=this.world.player.y;this.mouse=null;this.input.angle=-.65;this.input.boost=false;this.keys.clear();this.accumulator=0;for(const id of ['menu','result','pause'])$(id).classList.add('hidden');$('resultScore').textContent='';this.hud();this.soundInit();this.toast(this.text('startHint'));}
    finish(win){this.playing=false;this.input.boost=false;const amount=S.formatScore(this.world.player.score),el=$('resultScore');el.textContent=amount;el.style.fontSize=`clamp(18px,${Math.min(12,112/amount.length)}vw,${Math.min(72,560/amount.length)}px)`;$('result').classList.remove('hidden');}
 
@@ -69,11 +69,6 @@
    sound(){
      if(!this.cfg.sound)return;
      const now=performance.now();if(now-(this.lastSound||0)<32)return;this.lastSound=now;
-     this.playWhoosh();
-   }
-   soundKill(preview=false){
-     if(!this.cfg.sound||(!preview&&!this.cfg.killSoundEnabled))return;
-     const now=performance.now();if(!preview&&now-(this.lastKillSound||0)<90)return;this.lastKillSound=now;
      this.playWhoosh();
    }
    soundPreview(){if(!this.cfg.sound)return;this.soundInit();this.playWhoosh();}

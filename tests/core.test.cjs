@@ -42,7 +42,21 @@ test('Food pickup sound is enabled once for existing installs but a later opt-ou
   }finally{context.localStorage.getItem=get;context.localStorage.setItem=set;}
 });
 test('All configurable defaults have schema or asset metadata',()=>{for(const k of Object.keys(S.defaults))assert.ok(S.schema.some(s=>s[0]===k)||['background','backgroundName'].includes(k),k);});
-test('Pickup sound presets and flag offset sanitize to supported options and range',()=>{assert.deepEqual(Array.from(S.schema.find(v=>v[0]==='pickupSound')[3]),['soft','crystal','bubble','spark','pluck','cartoonCoin']);assert.equal(S.sanitize({pickupSound:'unknown',flagOffset:500}).pickupSound,S.defaults.pickupSound);assert.equal(S.sanitize({flagOffset:500}).flagOffset,180);assert.equal(S.sanitize({flagOffset:-20}).flagOffset,0);});
+test('Pickup and kill sound presets plus flag offset sanitize to supported options and range',()=>{
+  assert.deepEqual(Array.from(S.schema.find(v=>v[0]==='pickupSound')[3]),['soft','crystal','bubble','spark','pluck','cartoonCoin','coinWhoosh','brightWhoosh']);
+  assert.deepEqual(Array.from(S.schema.find(v=>v[0]==='killSound')[3]),['swift','airy','deep','bright']);
+  assert.equal(S.sanitize({pickupSound:'unknown',killSound:'unknown',killSoundEnabled:false}).pickupSound,S.defaults.pickupSound);
+  assert.equal(S.sanitize({killSound:'unknown'}).killSound,S.defaults.killSound);
+  assert.equal(S.sanitize({killSoundEnabled:false}).killSoundEnabled,false);
+  assert.equal(S.sanitize({flagOffset:500}).flagOffset,180);assert.equal(S.sanitize({flagOffset:-20}).flagOffset,0);
+});
+test('Player eliminations emit kill audio events only for opponent kills by the player',()=>{
+  const w=world({aiEnabled:true,aiCount:3,aiMin:0,collision:'safe'}),[victim,other,third]=w.snakes.slice(1);let events=0;
+  w.onKill=dead=>{assert.equal(dead,victim);events++;};
+  w.kill(victim,w.player);assert.equal(events,1);
+  w.kill(other,third);assert.equal(events,1);
+  const victimByWorld=world({aiEnabled:true,aiCount:1,aiMin:0,collision:'safe'});let worldEvents=0;victimByWorld.onKill=()=>worldEvents++;victimByWorld.kill(victimByWorld.player,victimByWorld.snakes[1]);assert.equal(worldEvents,0);
+});
 test('Snake label settings sanitize and expose video-style defaults',()=>{const c=S.sanitize({labelStyle:'video',labelScale:2,labelOffset:100,labelBackground:'#123456',labelCurrency:false});assert.equal(c.labelStyle,'video');assert.equal(c.labelScale,1.7);assert.equal(c.labelOffset,70);assert.equal(c.labelBackground,'#123456');assert.equal(c.labelCurrency,false);});
 test('Currency visibility controls sanitize and are exposed in UI settings',()=>{
   const hidden=S.sanitize({pickupCurrency:false,enemyLabelCurrency:false});

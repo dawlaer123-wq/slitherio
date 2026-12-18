@@ -127,6 +127,24 @@
    change('pickupCurrency',true);
    change('enemyLabelCurrency',true);
  });
+ await test('Whoosh sounds are selectable, previewable and synthesize both kills and coin pickup',()=>{
+   tab('ui');
+   const pickup=w.document.getElementById('setting-pickupSound'),kill=w.document.getElementById('setting-killSound');
+   assert(pickup?.querySelector('option[value=coinWhoosh]'),'Coin whoosh option missing');
+   assert(pickup?.querySelector('option[value=brightWhoosh]'),'Bright coin whoosh option missing');
+   assert(kill?.querySelector('option[value=swift]')&&kill.querySelector('option[value=deep]'),'Kill sound variants missing');
+   assert(w.document.getElementById('setting-killSoundEnabled'),'Kill sound toggle missing');
+   const previous={audio:app.audio,noise:app.noiseBuffer,sound:app.cfg.sound,pickup:app.cfg.pickupSound,kill:app.cfg.killSound};
+   const started=[],param=()=>({value:0,setValueAtTime(){},exponentialRampToValueAtTime(){},linearRampToValueAtTime(){}});
+   const node=()=>({frequency:param(),gain:param(),Q:param(),connect(){},start(){started.push('start');},stop(){started.push('stop');}});
+   app.audio={state:'running',currentTime:1,sampleRate:22050,destination:{},createBuffer(_channels,size){return{getChannelData:()=>new Float32Array(size)};},createBufferSource:node,createBiquadFilter:node,createGain:node,createOscillator:node};
+   app.noiseBuffer=null;app.cfg.sound=true;
+   try{
+     for(const preset of ['swift','airy','deep','bright']){app.cfg.killSound=preset;const n=started.length;app.soundKill(true);assert(started.length>n,`Kill sound ${preset} did not play`);}
+     app.cfg.pickupSound='coinWhoosh';app.lastSound=0;let n=started.length;app.sound();assert(started.length>n,'Coin whoosh pickup did not play');
+     app.cfg.pickupSound='brightWhoosh';app.lastSound=0;n=started.length;app.sound();assert(started.length>n,'Bright coin whoosh pickup did not play');
+   }finally{app.audio=previous.audio;app.noiseBuffer=previous.noise;app.cfg.sound=previous.sound;app.cfg.pickupSound=previous.pickup;app.cfg.killSound=previous.kill;}
+ });
  await test('High-resolution PNG keeps exact source bytes and persists via IndexedDB',async()=>{
    const c=w.document.createElement('canvas');c.width=2400;c.height=700;const ctx=c.getContext('2d'),data=ctx.createImageData(c.width,c.height);
    let seed=123456;for(let i=0;i<data.data.length;i+=4){seed=(Math.imul(seed,1664525)+1013904223)>>>0;data.data[i]=seed>>>24;data.data[i+1]=seed>>>16&255;data.data[i+2]=seed>>>8&255;data.data[i+3]=255;}ctx.putImageData(data,0,0);

@@ -54,7 +54,7 @@
     }
   }
   class World{
-    constructor(cfg,seed=Date.now()){this.cfg=cfg;this.rng=new RNG(seed);this.nextId=1;this.time=0;this.food=[];this.snakes=[];this.effects=[];this.foodGrid=new Grid();this.bodyGrid=new Grid(90);this.foodNear=[];this.bodyNear=[];this.deaths=new Map();this.demo=true;this.respawnClock=0;this.foodClock=0;this.goalReached=false;this.size=cfg.mapSize;this.onEnd=null;this.onEat=null;this.reset();}
+    constructor(cfg,seed=Date.now()){this.cfg=cfg;this.rng=new RNG(seed);this.nextId=1;this.time=0;this.food=[];this.snakes=[];this.effects=[];this.foodGrid=new Grid();this.bodyGrid=new Grid(90);this.foodNear=[];this.bodyNear=[];this.deaths=new Map();this.demo=true;this.respawnClock=0;this.foodClock=0;this.goalReached=false;this.size=cfg.mapSize;this.onEnd=null;this.onEat=null;this.onKill=null;this.reset();}
     randomBotScore(){
       // Anchor new opponents to this round's starting score, not the growing player score.
       // Averaging two samples favours comparable opponents over the ends of the range.
@@ -111,7 +111,7 @@
       }
     }
     kill(s,killer){
-      if(!s.alive)return;s.alive=false;if(killer&&killer!==s)killer.kills++;
+      if(!s.alive)return;s.alive=false;if(killer&&killer!==s){killer.kills++;if(killer.player)this.onKill?.(s);}
       const path=s.points(),count=Math.min(480,Math.max(48,Math.ceil(s.length/9)),Math.max(0,8500-this.food.length)),val=Math.max(this.cfg.foodValue,s.score/Math.max(1,count)*.72);
       for(let i=0;i<count;i++){const index=Math.min(path.length-1,Math.floor(i*Math.max(0,path.length-1)/Math.max(1,count-1))),point=path[index]||{x:s.x,y:s.y},next=path[Math.min(path.length-1,index+1)]||point,dx=next.x-point.x,dy=next.y-point.y,d=Math.hypot(dx,dy)||1,jitter=this.rng.range(-7,7);this.addFood(point.x-dy/d*jitter,point.y+dx/d*jitter,1.3,true,true);this.food[this.food.length-1].value=val;}
       if(this.cfg.collisionEffects)this.effects.push({x:s.x,y:s.y,age:0,duration:.8,type:'death',r:s.radius});
